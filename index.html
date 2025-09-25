@@ -165,7 +165,8 @@
 
     function sendEvent(eventName, data) {
       let cvevent = {
-        eventName : "web_"+eventName,
+        // eventName : "web_"+eventName,
+        eventName,
         data
       };
       if (window.ReWebSDK && typeof window.ReWebSDK.customEvent === "function") {
@@ -328,3 +329,4 @@
 
 
  <!-- ares-install --device mytv com.mylgtv.testlg_1.0.2_all.ipk -->
+
