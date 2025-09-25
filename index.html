@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <title>web Event Tracker Demo</title>
+<style>
+    body {
+      font-family: "Segoe UI", Roboto, sans-serif;
+      background: #f4f7fb;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+
+    .container {
+      background: #fff;
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+      width: 400px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 22px;
+      margin-bottom: 20px;
+      color: #1976d2;
+      letter-spacing: 0.5px;
+    }
+
+    .button-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    button {
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #1976d2, #1565c0);
+      color: #fff;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 10px rgba(25,118,210,0.25);
+    }
+
+    button:hover {
+      background: linear-gradient(135deg, #1565c0, #0d47a1);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(21,101,192,0.35);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: 0 3px 8px rgba(21,101,192,0.3);
+    }
+
+    /* Make navigation buttons stand out */
+    button:last-child {
+      background: linear-gradient(135deg, #43a047, #2e7d32);
+      box-shadow: 0 4px 10px rgba(67,160,71,0.25);
+    }
+    button:last-child:hover{
+      background: linear-gradient(135deg, #2e7d32, #1b5e20);
+      box-shadow: 0 6px 14px rgba(46,125,50,0.35);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>WebOS Event Tracker</h1>
+    <div class="button-group">
+      <button onclick="logNewVisit()">New_visitor</button>
+      <button onclick="logReturningVisit()">Returning_Visitor</button>
+      <button onclick="logSignUp()">Signed_Up</button>
+      <button onclick="logLoginCompleted()">Logged_In</button>
+      <button onclick="logPlaybackError()">Playback_Error</button>
+      <button onclick="logContentClick()">Content_Click</button>
+      <button onclick="logPlaybackStarted()">Playback_Started</button>
+      <button onclick="logSVOD()">SVOD_Subscribed</button>
+      <button onclick="logTVOD()">TVOD_Purchased</button>
+      <button onclick="logAdPlayed()">Ad_Played</button>
+    </div>
+  </div>
+
+
+  <script>
+    function loadPage(path){
+      return window.location.href = path
+    }
+    function getDeviceInfo() {
+      try {
+        if (typeof PalmSystem !== "undefined" && PalmSystem.deviceInfo) {
+          let info = PalmSystem.deviceInfo;
+          if (typeof info === "string") info = JSON.parse(info);
+          return info;
+        }
+      } catch (e) {
+        console.warn("PalmSystem.deviceInfo not accessible", e);
+      }
+      return {};
+    }
+
+      function generatePlanData() {
+        let storedPlan = sessionStorage.getItem("planData");
+        if (storedPlan) {
+          return JSON.parse(storedPlan);
+        }
+
+        const terms = ["Monthly", "Quarterly", "Yearly", "Annual"];
+        const names = ["Basic", "Family", "Standard", "Premium", "Annual Saver"];
+
+        const planTerm = terms[Math.floor(Math.random() * terms.length)];
+        const planName = names[Math.floor(Math.random() * names.length)];
+
+        const prefix = planName.replace(/\s+/g, "").substring(0, 2).toUpperCase();
+        const number = Math.floor(1000 + Math.random() * 9000);
+        const planId = prefix + number;
+
+        const planData = {
+          plan_id: planId,
+          plan_term: planTerm || '',
+          plan_name: planName || ''
+        };
+
+        sessionStorage.setItem("planData", JSON.stringify(planData));
+
+        return planData;
+      }
+
+      // Example usage:
+      const plan = generatePlanData();
+
+      function generateId() {
+        let contentId = sessionStorage.getItem("contentId");
+        if (!contentId) {
+          const number = Math.floor(1000 + Math.random() * 9000);
+          contentId = "AS" + number;
+          sessionStorage.setItem("contentId", contentId);
+        }
+        return contentId;
+      }
+
+      function generateAssetId() {
+        let assetId = sessionStorage.getItem("assetId");
+        if (!assetId) {
+          const number = Math.floor(10 + Math.random() * 90);
+          assetId = number;
+          sessionStorage.setItem("assetId", assetId);
+        }
+        return assetId;
+      }
+
+      // Example usage
+      let newContentId = generateId();
+      let newAssetId = generateAssetId();
+
+    function sendEvent(eventName, data) {
+      let cvevent = {
+        eventName : "web_"+eventName,
+        data
+      };
+      if (window.ReWebSDK && typeof window.ReWebSDK.customEvent === "function") {
+        window.ReWebSDK.customEvent(cvevent);
+        console.log(JSON.stringify(cvevent))
+        console.log("cvevent")
+        console.log(cvevent)
+
+      } else {
+        console.warn("ReWebSDK.customEvent not found", cvevent);
+      }
+    }
+
+    function logAppInstalled() {
+      let info = getDeviceInfo();
+      sendEvent("App_Installed", {
+        // device_id: "user123",
+        // platform: info.platformVersion || "Unknown",
+        // app_version: "1.0.0",
+        // campaign_source: "PlayStore"
+      });
+    }
+
+    function logAppLaunched() {
+      let info = getDeviceInfo();
+      sendEvent("App_Launched", {
+        // platform: info.platformVersion || "Unknown",
+        // device_model: info.modelName || "Unknown",
+        // os_version: info.platformVersion || "Unknown",
+        // app_version: "1.0.0"
+      });
+    }
+
+    function logNewVisit() {
+      let info = getDeviceInfo();
+      sendEvent("New_Visit", {
+      });
+    }
+
+    function logReturningVisit() {
+      let info = getDeviceInfo();
+      sendEvent("Returning_Visit", {
+      });
+    }
+
+    function logSignUp() {
+      sendEvent("Signed_Up", {
+        Uniqueid: "Sample@gmail.com"
+      });
+    }
+
+    function logLoginCompleted() {
+      sendEvent("Logged_In", {
+        Uniqueid: "Sample@gmail.com"
+      });
+    }
+
+    function logPlaybackError() {
+      let info = getDeviceInfo();
+      sendEvent("Playback_Error", {
+        asset_id: newAssetId,
+        asset_title: "The Dark Knight",
+        watch_time: "00:24:44",
+        completion_status: "partial",
+        // device_type: info.modelName || "Unknown",
+        media_uri: "https://www.w3schools.com/html/movie.mp4",
+        error_code: "PLAYER_404",
+        error_message: "Media resource not found",
+      });
+    }
+
+    function logContentClick() {
+      sendEvent("Content_Click", {
+        content_id: newContentId,
+        content_type: "Movie",
+        genre: "Action",
+        content_name: "The Dark Knight",
+        carousel_name: "Top Picks",
+        cast_and_crew: "Christian Bale, Heath Ledger, Aaron Eckhart",
+        season_selected: "NA",
+        episode_number: "NA",
+        episode_name: "NA"
+      });
+    }
+
+    function logPlaybackStarted() {
+      let info = getDeviceInfo();
+      sendEvent("Playback_Started", {
+   
+        asset_id: newAssetId,
+        asset_title: "The Dark Knight",
+        watch_time: "00:00:09",
+        completion_status: "started",
+        // device_type: info.modelName || "Unknown",
+        media_uri: "https://www.w3schools.com/html/movie.mp4"
+      });
+    }
+
+    function logSVOD() {
+      let planData = generatePlanData()
+      sendEvent("SVOD_Subscribed", {
+        ...planData,
+        payment_success: false,
+        // timestamp: Date.now(),
+        transaction_id: "txn_20250925_10006",
+        currency: "INR",
+        price : 199
+      });
+    }
+
+    function logTVOD() {
+      sendEvent("TVOD_Purchased", {
+        content_id: newContentId,
+        price: 149,
+        payment_success: false,
+        currency: "INR"
+      });
+    }
+
+    function logAdPlayed() {
+      sendEvent("Ad_Played", {
+        ad_id: "4510770411",
+        asset_id: newAssetId,
+        ad_duration: "00:00:09",
+        revenue_generated: 149,
+        ad_type: "mid-roll"
+      });
+    }
+  </script>
+  <script
+      src="https://sdk.resul.team/handlers/2f533ec9fd6348ae874877a03f155409.sdk"
+      defer="defer"
+    ></script>
+</body>
+</html>
+
+
+<!-- ares-package sampleApp/ -->
+
+
+
+<!-- ares-setup-device --list -->
+
+<!-- ares-install --device mytv com.myname.myfirstapp_1.0.0_all.ipk -->
+
+<!-- ares-setup-device -->
+<!-- ares-launch --device mytv com.myname.myfirstapp -->
+
+<!-- ares-inspect --device mytv com.myname.myfirstapp -->
+
+
+
+ <!-- ares-launch --device mytv com.mylgtv.testlg -->
+ <!-- ares-inspect --device mytv com.mylgtv.testlg -->
+
+
+ <!-- ares-package . --no minify -->
+
+ <!-- cd minify -->
+
+ <!-- ares-install --device mytv com.mylgtv.testlg_1.0.2_all.ipk -->
